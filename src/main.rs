@@ -14,7 +14,7 @@
 
 use std::process::ExitCode;
 
-use bootloader_installation::{BootloaderInstall, BootloaderKind};
+use bootloader_installation::BootloaderInstall;
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-bootloader-installation: {msg}");
