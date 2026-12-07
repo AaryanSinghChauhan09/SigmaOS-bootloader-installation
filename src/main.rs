@@ -1,20 +1,20 @@
-//! SigmaOS-bootloader-installation — CLI over the persistent bootloader store.
+//! SigmaOS-bootloader-installation — bootloader CLI.
 //!
 //! Commands:
-//!   bootloader add <id> <name> [kind] [detail]
-//!   bootloader list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
+//!   bootloader status              Detected + on-disk loaders
+//!   bootloader entries             List UEFI boot entries
+//!   bootloader current             Currently-booted entry
+//!   bootloader install-grub EFI_DIR [ID]   Install GRUB (root)
+//!   bootloader kinstall ADD KVER OPTS      kernel-install add
+//!   bootloader kremove KVER                kernel-install remove
 //!
-//! Store location: `--store PATH`, `$SIGMAOS_BOOTLOADER_INSTALLATION_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/bootloader-installation.db`.
+//! Backends: efibootmgr, grub-install, kernel-install — all
+//! env-overridable (SIGMAOS_EFIBOOTMGR, SIGMAOS_GRUB_INSTALL,
+//! SIGMAOS_KERNEL_INSTALL).
 
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use bootloader_installation::{Bootloader, BootloaderInstallation, Event};
+use bootloader_installation::{BootloaderInstall, BootloaderKind};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-bootloader-installation: {msg}");
@@ -23,142 +23,93 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-bootloader-installation [--store PATH] <command>\n\
+        "usage: sigmaos-bootloader-installation <command>\n\
          \n\
          commands:\n\
-         \x20 bootloader add <id> <name> [kind] [detail]\n\
-         \x20 bootloader list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
+         \x20 status\n\
+         \x20 entries\n\
+         \x20 current\n\
+         \x20 install-grub EFI_DIR [BOOTLOADER_ID]\n\
+         \x20 kinstall ADD KVER OPTS\n\
+         \x20 kremove KVER"
     );
     std::process::exit(2);
 }
 
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_BOOTLOADER_INSTALLATION_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/bootloader-installation.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/bootloader-installation.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("bootloader-installation.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match BootloaderInstallation::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "bootloader" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_bootloader(Bootloader {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
+    let bi = BootloaderInstall::new();
+    match args[0].as_str() {
+        "status" => {
+            match bi.active_kind() {
+                Ok(Some(k)) => println!("active bootloader: {}", k.name()),
+                Ok(None) => println!("active bootloader: unknown"),
+                Err(e) => println!("active bootloader: error ({e})"),
             }
-            Some("list") => {
-                for it in store.bootloaders() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
+            for (name, present) in bi.on_disk() {
+                println!("on-disk {name}: {}", if present { "yes" } else { "no" });
             }
-            _ => usage(),
+            ExitCode::SUCCESS
+        }
+        "entries" => match bi.entries() {
+            Ok(es) => {
+                for e in es {
+                    println!(
+                        "{}{} {} [{}] {}",
+                        e.id,
+                        if e.active { "*" } else { " " },
+                        e.label,
+                        e.kind.name(),
+                        e.efi_path.as_deref().unwrap_or("-")
+                    );
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(e),
         },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
+        "current" => match bi.current() {
+            Ok(Some(e)) => {
+                println!("{} {} [{}]", e.id, e.label, e.kind.name());
+                ExitCode::SUCCESS
             }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
+            Ok(None) => fail("current entry not found in efibootmgr output"),
+            Err(e) => fail(e),
         },
-        "stats" => {
-            println!("bootloaders: {}", store.bootloader_count());
-            println!("events: {}", store.event_count());
+        "install-grub" => {
+            let Some(dir) = args.get(1) else { usage() };
+            let id = args.get(2).map(String::as_str).unwrap_or("sigmaos");
+            match bi.install_grub(dir, id) {
+                Ok(msg) => {
+                    println!("{msg}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
+        }
+        "kinstall" => {
+            let Some(kver) = args.get(2) else { usage() };
+            let opts = args.get(3).map(String::as_str).unwrap_or("");
+            match bi.kernel_install_add(kver, opts) {
+                Ok(out) => {
+                    print!("{out}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
+        }
+        "kremove" => {
+            let Some(kver) = args.get(1) else { usage() };
+            match bi.kernel_install_remove(kver) {
+                Ok(out) => {
+                    print!("{out}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
