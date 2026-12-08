@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-bootloader-installation — bootloader CLI.
 //!
 //! Commands:
