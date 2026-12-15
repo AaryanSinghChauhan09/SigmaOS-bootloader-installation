@@ -22,9 +22,7 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-bootloader-installation <command>\n\
+const USAGE: &str = "usage: sigmaos-bootloader-installation <command>\n\
          \n\
          commands:\n\
          \x20 status\n\
@@ -32,15 +30,22 @@ fn usage() -> ! {
          \x20 current\n\
          \x20 install-grub EFI_DIR [BOOTLOADER_ID]\n\
          \x20 kinstall ADD KVER OPTS\n\
-         \x20 kremove KVER"
-    );
+         \x20 kremove KVER";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
-        usage();
+        help();
     }
     let bi = BootloaderInstall::new();
     match args[0].as_str() {
