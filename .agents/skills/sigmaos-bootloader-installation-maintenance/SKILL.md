@@ -1,6 +1,6 @@
 ---
 name: sigmaos-bootloader-installation-maintenance
-description: Maintain SigmaOS-bootloader-installation (system): Bootloader Installation
+description: "Maintain SigmaOS-bootloader-installation (system): Bootloader Installation"
 ---
 
 # SigmaOS-bootloader-installation Maintenance & Parity Skill
