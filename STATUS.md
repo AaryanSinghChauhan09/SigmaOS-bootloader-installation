@@ -56,6 +56,14 @@ Architectural and reliability patterns inspired by mature open-source components
 
 - [ ] Deliver declared next milestone: Hardware and runtime integration.
 
+### 4.1a Debian-Edition Readiness
+
+- [ ] Debian edition boots via systemd-boot (live-build `iso/bootloaders`)
+      with GRUB fallback; keep entries consistent with d-i-installed
+      systems.
+- [ ] Support UEFI+BIOS detection; never overwrite an existing bootloader
+      without explicit confirmation.
+
 ### 4.2 Architecture & Feature Roadmap (Package Management, Build Systems & ISO/Installer)
 
 1. Implement atomic, lockfile-guarded transactions with pre/post-transaction hooks and rollback snapshots (pacman/Nix pattern).
