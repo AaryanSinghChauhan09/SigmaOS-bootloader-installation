@@ -58,7 +58,7 @@ Architectural and reliability patterns inspired by mature open-source components
 
 ### 4.1a Debian-Edition Readiness
 
-- [ ] Debian edition boots via systemd-boot (live-build `iso/bootloaders`)
+- [ ] Debian edition boots via systemd-boot (live-build bootloader selection in `SigmaOS-ISO/iso/debian-live`)
       with GRUB fallback; keep entries consistent with d-i-installed
       systems.
 - [ ] Support UEFI+BIOS detection; never overwrite an existing bootloader
