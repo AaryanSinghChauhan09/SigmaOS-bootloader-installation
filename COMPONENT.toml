@@ -7,7 +7,7 @@ description = "Bootloader Installation"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-bootloader-installation"]
 depends_on = []
 
 [maturity]
