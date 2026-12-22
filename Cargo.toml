@@ -3,7 +3,7 @@ name = "SigmaOS-bootloader-installation"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Bootloader Installation"
+description = "Bootloader detection and install."
 
 [lib]
 name = "bootloader_installation"
