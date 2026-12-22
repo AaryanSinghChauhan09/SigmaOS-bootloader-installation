@@ -4,7 +4,7 @@ Bootloader Installation
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-bootloader-installation`
 - **Maturity:** Implemented
 - **Language:** rust
 
