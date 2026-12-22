@@ -1,6 +1,6 @@
 # SigmaOS-bootloader-installation Component Wiki
 
-Bootloader Installation
+Bootloader detection and install.
 
 ## Component contract
 

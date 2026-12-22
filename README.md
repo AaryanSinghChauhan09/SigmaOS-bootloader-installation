@@ -1,6 +1,6 @@
 # SigmaOS-bootloader-installation
 
-- **Description:** Bootloader Installation
+- **Description:** Bootloader detection and install.
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~484 non-empty LOC
 - **Tests:** `tests/` present

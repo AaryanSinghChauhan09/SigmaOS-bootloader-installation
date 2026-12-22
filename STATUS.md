@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Bootloader Installation
+- **Description:** Bootloader detection and install.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-bootloader-installation` · Version `0.1.0` · Kind `installer` · Category `Installer`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No

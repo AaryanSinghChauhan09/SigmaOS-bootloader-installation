@@ -3,7 +3,7 @@ name = "SigmaOS-bootloader-installation"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Bootloader Installation"
+description = "Bootloader detection and install."
 upstream = []
 
 [contract]

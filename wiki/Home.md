@@ -1,10 +1,10 @@
 # SigmaOS-bootloader-installation
 
-Bootloader Installation
+Bootloader detection and install.
 
 ## Overview
 
-`SigmaOS-bootloader-installation` — Bootloader Installation. It follows the fleet-wide
+`SigmaOS-bootloader-installation` — Bootloader detection and install.. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
