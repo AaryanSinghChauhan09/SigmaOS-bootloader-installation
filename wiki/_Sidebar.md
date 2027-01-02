@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [bootloader-installation_Wiki](bootloader-installation_Wiki.md) — SigmaOS-bootloader-installation Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-bootloader-installation — Development Plan
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-bootloader-installation — Regression Matrix
 - [SIGMAOS-BOOTLOADER-INSTALLATION_Wiki](SIGMAOS-BOOTLOADER-INSTALLATION_Wiki.md) — SigmaOS-SigmaOS-bootloader-installation Component Wiki
 
